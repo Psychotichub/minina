@@ -1,0 +1,11 @@
+# Python version: 3.12 (tested on 3.12.3)
+# Requires Tkinter with Tcl/Tk 8.6 or newer.
+#
+# No pip packages needed. The script only uses the standard library:
+#   math, random, turtle, tkinter
+#
+# Linux (Ubuntu/Debian), if tkinter is missing:
+#   sudo apt install python3-tk
+# macOS (Homebrew):
+#   brew install python-tk@3.12
+# Windows: keep "tcl/tk and IDLE" ticked in the Python installer.
