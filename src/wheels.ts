@@ -179,8 +179,8 @@ export const WHEELS: Record<WheelId, WheelConfig> = {
   },
   love: {
     id: 'love',
-    label: '200 Ways to Say I Love You',
-    windowTitle: 'I Love You',
+    label: 'Mi Vida',
+    windowTitle: 'Mi Vida',
     title1: 'I WANT   T O   S A Y',
     title2: 'I   L O V E   Y O U',
     decoration: 'heart',

@@ -218,10 +218,7 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
 
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Full-viewport dusk gradient matching the 80 bands from -420..420
-      ctx.fillStyle = bgTopHex;
-      ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
 
       ctx.translate(w / 2, h / 2);
       ctx.scale(scale, scale);
@@ -229,6 +226,13 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
       const halfW = w / (2 * scale) + 2;
       const halfH = h / (2 * scale) + 2;
 
+      // Translucent dusk gradient overlay so the background video shows through
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      if (halfH > 420) {
+        ctx.fillStyle = bgTopHex;
+        ctx.fillRect(-halfW, -halfH, halfW * 2, halfH - 420);
+      }
       const bandH = 840 / BANDS;
       for (let i = 0; i < BANDS; i++) {
         const y0 = -420 + bandH * i;
@@ -239,6 +243,7 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
         ctx.fillStyle = bgBotHex;
         ctx.fillRect(-halfW, 420, halfW * 2, halfH - 420);
       }
+      ctx.restore();
 
       // Twinkling stars
       for (const st of stars) {
@@ -274,6 +279,8 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
       const sweep = (tick * 0.22) % spokeCount;
       ctx.font = `${spokeFontPx}px ${SANS}`;
       ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(15, 3, 10, 0.8)';
+      ctx.shadowBlur = 4;
       const twoPi = Math.PI * 2;
 
       for (let i = 0; i < spokeCount; i++) {
@@ -297,9 +304,10 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
           glow = Math.exp(-Math.pow(d / 3.0, 2)) * 0.65;
         }
         const pop = u < 0.6 ? 0.9 * Math.sin(Math.PI * clamp((u - 0.1) / 0.5)) : 0;
-        const col = mix(mix(bgc, sp.color, 0.82 * e), flash, Math.max(glow, pop));
+        const col = mix(sp.color, flash, Math.max(glow, pop));
 
         ctx.save();
+        ctx.globalAlpha = Math.max(0.01, e * 0.95);
         ctx.translate(x, y);
         if (a > Math.PI / 2 && a < (3 * Math.PI) / 2) {
           ctx.rotate(-(a + Math.PI));
@@ -315,38 +323,43 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
 
       // Centre titles
       const k = clamp((tick - 8) / 40);
-      const titleHex = hx(mix(bgc, gold, 0.85 * k));
+      ctx.shadowBlur = 8;
       ctx.font = `bold 10.7px ${SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = titleHex;
+      ctx.save();
+      ctx.globalAlpha = k * 0.9;
+      ctx.fillStyle = goldHex;
       ctx.fillText(title1, 0, -72);
       ctx.fillText(title2, 0, -56);
+      ctx.restore();
 
       // Centre decoration: gold rule (main.py) or beating heart (love.py)
+      ctx.save();
+      ctx.globalAlpha = k;
       if (decoration === 'rule') {
         ctx.beginPath();
         ctx.moveTo(-26, 52);
         ctx.lineTo(26, 52);
-        ctx.strokeStyle = hx(mix(bgc, gold, 0.5 * k));
+        ctx.strokeStyle = hx(mix(bgc, gold, 0.5));
         ctx.lineWidth = 1;
         ctx.stroke();
       } else {
         const beat = Math.floor(5 * Math.pow(Math.max(0, Math.sin(tick * 0.09)), 6));
         const heartPx = ((16 + beat) * 96) / 72;
         ctx.font = `${heartPx}px ${SANS}`;
-        ctx.fillStyle = hx(mix(bgc, [1.0, 0.34, 0.45], k));
+        ctx.fillStyle = hx([1.0, 0.34, 0.45]);
         ctx.fillText('\u2665', 0, 48);
       }
+      ctx.restore();
 
       // Active centre phrase & counter
       if (cur !== null) {
         const fe = clamp((tick - curT) / 14);
-        const phraseColor = hx(
-          mix(bgc, mix(cream, spokes[cur % spokeCount].color, 0.18), fe)
-        );
-        const counterColor = hx(mix(bgc, gold, 0.75 * fe));
+        const phraseColor = hx(mix(cream, spokes[cur % spokeCount].color, 0.18));
 
+        ctx.save();
+        ctx.globalAlpha = fe;
         ctx.font = `italic 25.3px ${SERIF}`;
         ctx.fillStyle = phraseColor;
         const lines = wrapText(ctx, phrases[cur], 250);
@@ -357,8 +370,9 @@ export function WheelCanvas({ config }: WheelCanvasProps) {
         }
 
         ctx.font = `bold 12px ${SANS}`;
-        ctx.fillStyle = counterColor;
+        ctx.fillStyle = hx(mix(gold, cream, 0.15));
         ctx.fillText(`N\u00b0 ${String(cur + 1).padStart(3, '0')}`, 0, 72);
+        ctx.restore();
       }
 
       ctx.restore();
